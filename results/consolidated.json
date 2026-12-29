@@ -1,0 +1,221 @@
+{
+  "environment": {
+    "cpu": "13th Gen Intel Core i5-13500T (Raptor Lake)",
+    "architecture": "x86_64",
+    "cores": "6P + 8E (20 threads)",
+    "pinned_cpu": 4,
+    "core_type": "P-core (max 4600 MHz)",
+    "governor": "powersave",
+    "turbo": "enabled",
+    "smt": "enabled (HT)",
+    "os": "Linux 7.0.0-48-generic",
+    "rust": "1.95.0 (59807616e, 2026-04-14)",
+    "llvm": "22.1.2 (bundled with Rust 1.95.0)",
+    "compilation": "release (opt-level=3, lto=thin, codegen-units=1)",
+    "perf": "7.0.14",
+    "pmu_events": "cpu_core/cycles/, cpu_core/instructions/, cpu_core/branches/, cpu_core/branch-misses/, cpu_core/L1-dcache-loads/, cpu_core/L1-dcache-load-misses/"
+  },
+  "methodology": {
+    "timing": {
+      "runs": 11,
+      "warmup": 3,
+      "statistic": "median",
+      "dispersion": "MAD (median absolute deviation)"
+    },
+    "perf_stat": {
+      "runs": 5,
+      "note": "perf stat -r 5, kernel PMU counters on cpu_core (P-core only)"
+    }
+  },
+  "primary_workload": {
+    "name": "int_accum",
+    "description": "sum = 0; i = 0; while i < N { sum += i; i += 1 }",
+    "N": 100000000
+  },
+  "variants": {
+    "v0_baseline": {
+      "description": "Standard switch-dispatch, separate instructions, test-at-top",
+      "dispatches_per_iter": 5,
+      "loop_body": "IntLt, JumpIfFalse, IntAdd(sum), IntAdd(i), Jump",
+      "timing_ms": 482,
+      "timing_mad_ms": 2.7,
+      "perf": {
+        "cycles": 2081462338,
+        "instructions": 10006093697,
+        "ipc": 4.81,
+        "branches": 2801044948,
+        "branch_misses": 34795,
+        "l1d_loads": 2801445927,
+        "l1d_load_misses": 42721
+      }
+    },
+    "v1_immediates": {
+      "description": "Inline immediates + test-at-bottom (V1 combines both)",
+      "dispatches_per_iter": 4,
+      "loop_body": "IntAdd(sum), IntAddImm(i,1), IntLt, JumpIfTrue",
+      "timing_ms": 430,
+      "timing_mad_ms": 3.4,
+      "perf": {
+        "note": "see original perf_data.txt"
+      }
+    },
+    "v2_fused_cmp": {
+      "description": "Fused compare-and-branch, test-at-bottom",
+      "dispatches_per_iter": 3,
+      "loop_body": "IntAdd(sum), IntAdd(i), JumpIfLt",
+      "timing_ms": 397,
+      "timing_mad_ms": 2.5,
+      "perf": {
+        "note": "see original perf_data.txt"
+      }
+    },
+    "v3_combined": {
+      "description": "Immediates + fused compare-branch + test-at-bottom (all three techniques)",
+      "dispatches_per_iter": 3,
+      "loop_body": "IntAdd(sum), IntAddImm(i,1), JumpIfLt",
+      "timing_ms": 365,
+      "timing_mad_ms": 5.8,
+      "perf": {
+        "cycles": 1608852915,
+        "instructions": 6405154423,
+        "ipc": 3.98,
+        "branches": 1800889732,
+        "branch_misses": 18188,
+        "l1d_loads": 2001217894,
+        "l1d_load_misses": 37787
+      }
+    },
+    "v4_superinstruction": {
+      "description": "LoopAccum: entire loop in one native handler, LLVM auto-vectorized (SSE2 paddq)",
+      "dispatches_per_iter": 0,
+      "category": "native handler specialization (not interpreter dispatch optimization)",
+      "assembly_verified": "no algebraic elimination, real iteration with SSE2 vectorization",
+      "timing_ms": 28,
+      "timing_mad_ms": 0.1,
+      "perf": {
+        "note": "see original perf_data.txt"
+      }
+    }
+  },
+  "ablation": {
+    "N": 100000000,
+    "note": "Each variant isolates one technique against V0 baseline",
+    "variants": {
+      "a_imm": {
+        "technique": "inline immediates only (IntAddImm replaces IntAdd for i+=1)",
+        "dispatches_per_iter": 5,
+        "loop_body": "IntLt, JumpIfFalse, IntAdd(sum), IntAddImm(i,1), Jump",
+        "timing_ms": 467,
+        "timing_mad_ms": 4.0,
+        "speedup_vs_v0_pct": 3.3,
+        "perf": {
+          "cycles": 2110602145,
+          "instructions": 9606512955,
+          "branches": 2601115051,
+          "branch_misses": 21636,
+          "l1d_loads": 2701544185,
+          "l1d_load_misses": 46068
+        }
+      },
+      "a_bottom": {
+        "technique": "test-at-bottom only (loop inversion, eliminates unconditional Jump)",
+        "dispatches_per_iter": 4,
+        "loop_body": "IntAdd(sum), IntAdd(i), IntLt, JumpIfTrue",
+        "timing_ms": 450,
+        "timing_mad_ms": 14.0,
+        "speedup_vs_v0_pct": 6.8,
+        "perf": {
+          "cycles": 1927541686,
+          "instructions": 8805577145,
+          "branches": 2400959119,
+          "branch_misses": 22266,
+          "l1d_loads": 2601325885,
+          "l1d_load_misses": 43097
+        }
+      },
+      "a_fused": {
+        "technique": "fused compare-and-branch only (JumpIfGe replaces IntLt+JumpIfFalse, test-at-top)",
+        "dispatches_per_iter": 4,
+        "loop_body": "JumpIfGe(exit), IntAdd(sum), IntAdd(i), Jump",
+        "timing_ms": 404,
+        "timing_mad_ms": 1.7,
+        "speedup_vs_v0_pct": 16.3,
+        "perf": {
+          "cycles": 1833250615,
+          "instructions": 7905907693,
+          "branches": 2301014910,
+          "branch_misses": 21442,
+          "l1d_loads": 2301394321,
+          "l1d_load_misses": 39031
+        }
+      }
+    },
+    "analysis": {
+      "imm_alone_pct": 3.3,
+      "bottom_alone_pct": 6.8,
+      "fused_alone_pct": 16.3,
+      "combined_actual_pct": 24.0,
+      "note": "Fused compare-branch is the dominant technique. It eliminates both a dispatch AND an intermediate boolean register write/read. Bottom and fused each eliminate 1 dispatch, but fused also eliminates register traffic for the boolean condition."
+    }
+  },
+  "additional_workloads": {
+    "array_access": {
+      "N": 10000000,
+      "description": "sum += array[i]; i += 1",
+      "v0": { "dispatches": 6, "timing_ms": 87, "timing_mad_ms": 0.3 },
+      "v3": { "dispatches": 4, "timing_ms": 73, "timing_mad_ms": 0.3 },
+      "speedup_pct": 16.3,
+      "note": "Memory access dominates; dispatch savings are smaller fraction"
+    },
+    "heavy_computation": {
+      "N": 50000000,
+      "description": "sum += i*i + i/3; i += 1",
+      "v0": {
+        "dispatches": 8, "timing_ms": 549, "timing_mad_ms": 3.4,
+        "perf": {
+          "cycles": 2089154961, "instructions": 9106364761,
+          "branches": 2501099341, "branch_misses": 15452,
+          "l1d_loads": 2451473503, "l1d_load_misses": 36400
+        }
+      },
+      "v3": {
+        "dispatches": 6, "timing_ms": 297, "timing_mad_ms": 1.4,
+        "perf": {
+          "cycles": 1394332164, "instructions": 7354782042,
+          "branches": 2050833685, "branch_misses": 30165,
+          "l1d_loads": 2051106362, "l1d_load_misses": 27377
+        }
+      },
+      "speedup_pct": 45.9,
+      "note": "Higher baseline cost per iteration makes dispatch overhead a larger fraction"
+    },
+    "conditional": {
+      "N": 50000000,
+      "description": "sum += (i%2==0) ? i : -i",
+      "v0": { "dispatches": 8, "timing_ms": 486, "timing_mad_ms": 2.4 },
+      "v3": { "dispatches": 5, "timing_ms": 366, "timing_mad_ms": 2.1 },
+      "v4": { "dispatches": 0, "timing_ms": 16, "timing_mad_ms": 0.01 },
+      "v3_speedup_pct": 24.7,
+      "note": "V4 modulo optimized to bitwise AND by LLVM (i%2 → i&1)"
+    },
+    "nested_loop": {
+      "outer": 10000,
+      "inner": 10000,
+      "total_iters": 100000000,
+      "v0_timing_ms": 915,
+      "v3_timing_ms": 731,
+      "note": "V0: 9+5/inner dispatches per total iter; V3: 6+3/inner"
+    }
+  },
+  "assembly_verification": {
+    "v4_int_accum": "LLVM SSE2 auto-vectorization: paddq xmm0,xmm4 / paddq xmm1,xmm5 processing 4 i64 values per vector iteration. Scalar fallback: add+cmp+jl. No algebraic reduction (no Gauss formula). Confirmed: real work is done.",
+    "v4_conditional_modulo": "LLVM optimizes i%2==0 to (i&1)==0 using pand+pcmpeqd in vectorized path, and test+je in scalar path. No idiv instruction."
+  },
+  "edge_cases_verified": {
+    "accumulation_N0": "all variants return 0 — PASS",
+    "accumulation_N1": "all variants return 0 — PASS",
+    "accumulation_N2": "all variants return 1 — PASS",
+    "conditional_N0": "V0,V3,V4 return 0 — PASS (V3 guard bug fixed: target 13→12)",
+    "conditional_N_neg1": "V0,V3,V4 return 0 — PASS"
+  }
+}

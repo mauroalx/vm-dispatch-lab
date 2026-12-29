@@ -1,0 +1,18 @@
+Factorial: 2^3 = 8 combinations, interleaved (N = 100000000)
+14 rounds (3 warmup + 11 measured), order rotated each round
+overflow-checks = false (wrapping arithmetic)
+
+Variant                        imm bot fus  d/it       Median        MAD        ns/iter
+-----------------------------------------------------------------------------------------------
+V0: none                        -   -   -     5    482.760ms  ± 1.912ms    4.83 ns/iter  —
+A_imm: imm                      +   -   -     5    465.284ms  ± 2.511ms    4.65 ns/iter  +3.6%
+A_bottom: bottom                -   +   -     4    452.220ms  ± 2.912ms    4.52 ns/iter  +6.3%
+A_fused: fused                  -   -   +     4    413.906ms  ± 9.487ms    4.14 ns/iter  +14.3%
+V1: imm+bottom                  +   +   -     4    436.465ms  ± 3.295ms    4.36 ns/iter  +9.6%
+A_imm_fused: imm+fused          +   -   +     4    365.391ms  ± 3.479ms    3.65 ns/iter  +24.3%
+V2: bottom+fused                -   +   +     3    395.257ms  ± 9.538ms    3.95 ns/iter  +18.1%
+V3: all three                   +   +   +     3    378.635ms  ±11.375ms    3.79 ns/iter  +21.6%
+
+Environment: 13th Gen Intel i5-13500T P-core (CPU 4), taskset -c 4
+Rust 1.95.0 (LLVM 22.1.2), opt-level=3, lto=thin, codegen-units=1
+overflow-checks=false

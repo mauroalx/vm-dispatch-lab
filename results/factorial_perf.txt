@@ -1,0 +1,74 @@
+=== Factorial perf session (all 8 variants, single-variant perf stat -r 5) ===
+N = 100000000, taskset -c 4 (P-core, 13th Gen Intel i5-13500T)
+
+--- v0 ---
+     2.088.380.401      cpu_core/cycles/                                                        ( +-  0,09% )
+    10.006.448.198      cpu_core/instructions/                                                  ( +-  0,00% )
+     2.801.124.470      cpu_core/branches/                                                      ( +-  0,00% )
+            24.627      cpu_core/branch-misses/                                                 ( +-  4,70% )
+     2.801.470.415      cpu_core/L1-dcache-loads/                                               ( +-  0,00% )
+            33.190      cpu_core/L1-dcache-load-misses/                                         ( +-  9,87% )
+       0,506626711 +- 0,010740773 seconds time elapsed  ( +-  2,12% )
+
+--- a-imm ---
+     1.984.542.836      cpu_core/cycles/                                                        ( +-  0,04% )
+     9.605.810.371      cpu_core/instructions/                                                  ( +-  0,00% )
+     2.601.010.930      cpu_core/branches/                                                      ( +-  0,00% )
+            14.826      cpu_core/branch-misses/                                                 ( +-  0,93% )
+     2.701.331.639      cpu_core/L1-dcache-loads/                                               ( +-  0,00% )
+            30.510      cpu_core/L1-dcache-load-misses/                                         ( +-  2,85% )
+       0,470570208 +- 0,004210389 seconds time elapsed  ( +-  0,89% )
+
+--- a-bottom ---
+     1.896.678.850      cpu_core/cycles/                                                        ( +-  0,05% )
+     8.805.996.152      cpu_core/instructions/                                                  ( +-  0,00% )
+     2.401.044.375      cpu_core/branches/                                                      ( +-  0,00% )
+            19.286      cpu_core/branch-misses/                                                 ( +-  4,92% )
+     2.601.373.210      cpu_core/L1-dcache-loads/                                               ( +-  0,00% )
+            33.923      cpu_core/L1-dcache-load-misses/                                         ( +-  4,64% )
+       0,460802665 +- 0,005990722 seconds time elapsed  ( +-  1,30% )
+
+--- a-fused ---
+     1.723.093.076      cpu_core/cycles/                                                        ( +-  0,05% )
+     7.905.409.849      cpu_core/instructions/                                                  ( +-  0,00% )
+     2.300.945.427      cpu_core/branches/                                                      ( +-  0,00% )
+            25.553      cpu_core/branch-misses/                                                 ( +-  0,84% )
+     2.301.236.721      cpu_core/L1-dcache-loads/                                               ( +-  0,00% )
+            28.829      cpu_core/L1-dcache-load-misses/                                         ( +-  1,10% )
+       0,414426766 +- 0,001496550 seconds time elapsed  ( +-  0,36% )
+
+--- v1 ---
+     1.887.304.169      cpu_core/cycles/                                                        ( +-  0,07% )
+     8.306.487.412      cpu_core/instructions/                                                  ( +-  0,00% )
+     1.801.120.543      cpu_core/branches/                                                      ( +-  0,00% )
+            17.272      cpu_core/branch-misses/                                                 ( +-  8,61% )
+     2.501.496.068      cpu_core/L1-dcache-loads/                                               ( +-  0,00% )
+            36.382      cpu_core/L1-dcache-load-misses/                                         ( +- 11,48% )
+       0,477074352 +- 0,014748993 seconds time elapsed  ( +-  3,09% )
+
+--- a-imm-fused ---
+     1.592.194.924      cpu_core/cycles/                                                        ( +-  0,03% )
+     7.605.267.626      cpu_core/instructions/                                                  ( +-  0,00% )
+     2.200.925.542      cpu_core/branches/                                                      ( +-  0,00% )
+            13.292      cpu_core/branch-misses/                                                 ( +-  2,71% )
+     2.201.198.464      cpu_core/L1-dcache-loads/                                               ( +-  0,00% )
+            28.013      cpu_core/L1-dcache-load-misses/                                         ( +-  2,23% )
+       0,384071660 +- 0,001391226 seconds time elapsed  ( +-  0,36% )
+
+--- v2 ---
+     1.648.820.604      cpu_core/cycles/                                                        ( +-  0,02% )
+     6.705.379.882      cpu_core/instructions/                                                  ( +-  0,00% )
+     1.600.944.100      cpu_core/branches/                                                      ( +-  0,00% )
+            33.800      cpu_core/branch-misses/                                                 ( +-  1,91% )
+     2.101.223.425      cpu_core/L1-dcache-loads/                                               ( +-  0,00% )
+            29.894      cpu_core/L1-dcache-load-misses/                                         ( +-  3,34% )
+       0,395754553 +- 0,002860971 seconds time elapsed  ( +-  0,72% )
+
+--- v3 ---
+     1.554.410.603      cpu_core/cycles/                                                        ( +-  0,01% )
+     6.405.108.421      cpu_core/instructions/                                                  ( +-  0,00% )
+     1.800.896.634      cpu_core/branches/                                                      ( +-  0,00% )
+            13.851      cpu_core/branch-misses/                                                 ( +-  3,14% )
+     2.001.163.435      cpu_core/L1-dcache-loads/                                               ( +-  0,00% )
+            27.380      cpu_core/L1-dcache-load-misses/                                         ( +-  1,68% )
+       0,372811701 +- 0,001423312 seconds time elapsed  ( +-  0,38% )
